@@ -20,9 +20,8 @@ MANY_DEVICES = "More than one Audient interface is plugged in. Unplug the others
 NOT_EVO8 = "The Audient interface plugged in is not an EVO 8. This tool only works with the EVO 8."
 BUSY = ("The EVO 8 did not answer the firmware request. Close the EVO app and any music app using the EVO, "
         "unplug the EVO for 5 seconds, plug it back in, and try again. Nothing was changed on your EVO.")
-WRITE_FAILED = ("Writing the firmware did not finish. Keep the EVO plugged in and run EVO 8 Split again. "
-                "If it keeps failing, restore your saved backup with the same tool. The EVO keeps working on "
-                "its previous firmware when a write is incomplete.")
+WRITE_FAILED = ("Writing the firmware did not finish. Don't unplug the EVO 8. Run EVO 8 Split again, "
+                "or restore your saved backup with it.")
 
 
 class EvoError(Exception):

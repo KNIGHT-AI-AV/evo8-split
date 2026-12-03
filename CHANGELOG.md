@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- If a write does not finish, the message now says only what is known: don't unplug the EVO 8, run EVO 8 Split again, or restore your saved backup. It no longer claims the EVO keeps working on its previous firmware, which has not been proven on the EVO 8.
+- The format notes now say the checksum fallback is XMOS's documented behaviour, not tested on the EVO 8.
+
 ## 0.4.0
 
 - RESTORE works without a backup: it downloads Audient's stock firmware for your version from Audient's update site and checks it against the known fingerprint first. New `download` command does the same.

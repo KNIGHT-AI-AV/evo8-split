@@ -19,7 +19,7 @@ Header words (little-endian, after the swap):
 | 4, 6 | image length |
 | 11, 12 | offsets of the switch-setup and core headers |
 
-Both checksums are standard CRC-32 (zlib) of 4 zero bytes followed by the image from offset 0x0C. Word 1 runs to offset 0x100, and word 2 to the image length. The boot loader also checks the tag and the feature bits. There is no signature. If a checksum fails, the loader boots the previous or factory image.
+Both checksums are standard CRC-32 (zlib) of 4 zero bytes followed by the image from offset 0x0C. Word 1 runs to offset 0x100, and word 2 to the image length. The boot loader also checks the tag and the feature bits. There is no signature. XMOS documents that its loader boots the previous or factory image if a checksum fails. That has not been tested on the EVO 8.
 
 ## Compressed payload
 
