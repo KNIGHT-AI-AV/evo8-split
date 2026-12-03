@@ -7,33 +7,62 @@ import hashlib
 import struct
 import zlib
 
-STOCK_V147_SHA256 = "7c0e5ceca86dfa6bb279918a61ad04f66b77ca9dbcf95fe8725af2e059acdd3f"
-SPLIT_V147_SHA256 = "8f517741c549d21caa3cc057d7ec93915b183ffdb0d5ac08b3d75a5cda432e02"
 IMAGE_SIZE = 73472
 TAG = 0x0FF51DE
+IMG_MAGIC = b"AUDIENT_FIRMWARE"   # 40-byte wrapper on Audient's .img downloads
 
-# v1.4.7 layout (offsets in the decoded image)
-STREAM_START, STREAM_END = 0x7D6, 0x11D7C   # compressed application payload
-# Power-up routing: four "ldc r2, <index>" instructions in the unpacked payload,
-# index = mix * 10 + input. Mixes 0..3 feed outputs 1..4.
-# Inputs 0..3 are the analog inputs, 4..9 are USB playback 1..6.
-ROUTING_SITES = (0xD0BA, 0xD0CE, 0xD0E2, 0xD0F6)
-
-# Verified edits to the v1.4.7 compressed stream (offsets inside the stream).
-# 1) Out3 <- USB 3: ldc r2,0x18 -> ldc r2,0x1a (one copy token re-encoded as a shorter copy plus a literal)
-# 2) Out4 <- USB 4: ldc r2,0x23 -> ldc r2,0x25 (literal byte)
-# 3) two copy tokens merged into one with identical output, so the stream keeps its length
-EDITS = (
-    (38403, bytes.fromhex("9e3a"), bytes.fromhex("9e2a9a")),
-    (38411, bytes.fromhex("a3"), bytes.fromhex("a5")),
-    (69216, bytes.fromhex("9ef19ea1"), bytes.fromhex("bbe000")),
-)
-
-MARKERS = (0x9E, 0xDF, 0xBB)
+# Per-version data. Each version is locked to Audient's stock image by SHA-256, and the patch
+# must reproduce the listed split image exactly.
+#   markers: copy-token marker bytes (short, mid, long); the compressor picks them per build
+#   stream:  compressed payload bounds in the decoded image
+#   sites:   the four "ldc r2, <index>" routing instructions in the unpacked payload
+#   edits:   (stream offset, old bytes, new bytes); the stream keeps its exact length
+VERSIONS = {
+    "1.4.7": dict(
+        tested=True,
+        stock="7c0e5ceca86dfa6bb279918a61ad04f66b77ca9dbcf95fe8725af2e059acdd3f",
+        split="8f517741c549d21caa3cc057d7ec93915b183ffdb0d5ac08b3d75a5cda432e02",
+        markers=(0x9E, 0xDF, 0xBB), stream=(0x7D6, 0x11D7C), sites=(0xD0BA, 0xD0CE, 0xD0E2, 0xD0F6),
+        edits=((38403, "9e3a", "9e2a9a"), (38411, "a3", "a5"), (69216, "9ef19ea1", "bbe000")),
+    ),
+    "1.4.10": dict(
+        tested=False,
+        stock="7194be9a5ebb626a8eab7ae53e13c3d7a929b35247ff9ec64c37a9920c14498f",
+        split="b91ea4e543a60ce0c2f75686b68f780c22cf02e90f7bef0276ebc526020e3857",
+        markers=(0xBB, 0x9E, 0xA9), stream=(0x7D6, 0x11D96), sites=(0xD0D2, 0xD0E6, 0xD0FA, 0xD10E),
+        edits=((38436, "bb3a", "bb2a9a"), (38444, "a3", "a5"), (43345, "bbf1bb91", "a9d800")),
+    ),
+    "1.4.12": dict(
+        tested=False,
+        stock="53f4765e96746560f7c0ee7fa0fc417bd80e4fa1f4110aa52481139c702dbcbe",
+        split="1e2660d9f68dd38c441f765bdae1e214c7d69607a1a51d8bc5f89e997e93bcfe",
+        markers=(0xDF, 0x9E, 0xA9), stream=(0x7D6, 0x11D86), sites=(0xD0CA, 0xD0DE, 0xD0F2, 0xD106),
+        edits=((38407, "df3a", "df2a9a"), (38415, "a3", "a5"), (69227, "dff1dfa1", "a9e000")),
+    ),
+}
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def unwrap(data):
+    """Accept a raw image or Audient's .img download (strip the 40-byte wrapper)."""
+    if data[:16] == IMG_MAGIC:
+        offset, size = struct.unpack_from("<II", data, 0x20)
+        return data[offset:offset + size]
+    return data
+
+
+def identify(raw):
+    """Return (version, kind) with kind 'stock' or 'split', or (None, None)."""
+    h = sha256(raw)
+    for version, v in VERSIONS.items():
+        if h == v["stock"]:
+            return version, "stock"
+        if h == v["split"]:
+            return version, "split"
+    return None, None
 
 
 def nibswap(data):
@@ -41,20 +70,21 @@ def nibswap(data):
     return bytes(((c & 0x0F) << 4) | (c >> 4) for c in data)
 
 
-def decompress(src):
+def decompress(src, markers):
     """Payload LZ codec, as implemented by the decompressor at the end of the image.
 
     Marker byte M, then b. If b == 0 the output is the literal byte M. Otherwise:
-      M=0x9E: length (b>>4)+3, distance (b&15)*2
-      M=0xDF: length (b>>6)+3, distance ((b&63)+15)*2
-      M=0xBB: one more byte b2; length (b>>3)+3, distance ((((b&7)<<8)|b2)+15)*2
+      short marker: length (b>>4)+3, distance (b&15)*2
+      mid marker:   length (b>>6)+3, distance ((b&63)+15)*2
+      long marker:  one more byte b2; length (b>>3)+3, distance ((((b&7)<<8)|b2)+15)*2
     """
+    short, mid, _long = markers
     out = bytearray()
     i = 0
     while i < len(src):
         c = src[i]
         i += 1
-        if c not in MARKERS:
+        if c not in markers:
             out.append(c)
             continue
         b = src[i]
@@ -62,9 +92,9 @@ def decompress(src):
         if b == 0:
             out.append(c)
             continue
-        if c == 0x9E:
+        if c == short:
             length, dist = (b >> 4) + 3, (b & 15) * 2
-        elif c == 0xDF:
+        elif c == mid:
             length, dist = (b >> 6) + 3, ((b & 63) + 15) * 2
         else:
             b2 = src[i]
@@ -86,48 +116,49 @@ def checksums(decoded):
     return word1, word2
 
 
-def check_image(raw):
-    """Return (decoded, problems) for a raw flash image."""
-    if len(raw) != IMAGE_SIZE:
-        return None, [f"size {len(raw)} is not {IMAGE_SIZE}"]
+def unpack(raw, version):
+    v = VERSIONS[version]
     dec = nibswap(raw)
-    problems = []
-    if struct.unpack_from("<I", dec, 0)[0] != TAG:
-        problems.append("not an XMOS boot image")
-    elif checksums(dec) != struct.unpack_from("<II", dec, 4):
-        problems.append("checksum mismatch")
-    return dec, problems
+    if struct.unpack_from("<I", dec, 0)[0] != TAG or checksums(dec) != struct.unpack_from("<II", dec, 4):
+        raise ValueError("bad image header or checksum")
+    start, end = v["stream"]
+    return dec, decompress(dec[start:end], v["markers"])
 
 
 def routing(raw):
-    """Return the four power-up crosspoints as text, e.g. 'Out3 <- USB 3'."""
-    dec, problems = check_image(raw)
-    if problems:
-        raise ValueError("; ".join(problems))
-    ram = decompress(dec[STREAM_START:STREAM_END])
+    """Return (version, kind, lines) where lines are the four power-up crosspoints, e.g. 'Out3 <- USB 3'."""
+    version, kind = identify(raw)
+    if version is None:
+        raise ValueError("unknown image: not a supported stock or split build")
+    _, ram = unpack(raw, version)
     lines = []
-    for site in ROUTING_SITES:
+    for site in VERSIONS[version]["sites"]:
         lo, hi = ram[site], ram[site + 1]
         if hi == 0x68:                      # ldc r2, u6
             index = lo & 0x3F
         elif (lo, hi) == (0x98, 0xA7):      # mkmsk r2, 4 (= 15)
             index = 15
         else:
-            raise ValueError("unexpected code at a routing site (not v1.4.7?)")
+            raise ValueError("unexpected code at a routing site")
         mix, inp = divmod(index, 10)
         source = f"USB {inp - 3}" if inp >= 4 else f"Input {inp + 1}"
         lines.append(f"Out{mix + 1} <- {source}")
-    return lines
+    return version, kind, lines
 
 
 def make_split(stock_raw):
-    """Apply the split-output patch to the exact stock v1.4.7 image and verify the result."""
-    if sha256(stock_raw) != STOCK_V147_SHA256:
-        raise ValueError("input is not Audient's stock EVO 8 v1.4.7 image (SHA-256 mismatch)")
-    dec = bytearray(nibswap(stock_raw))
-    stream = bytes(dec[STREAM_START:STREAM_END])
+    """Apply the split-output patch to an exact stock image. Returns (version, image)."""
+    version, kind = identify(stock_raw)
+    if kind != "stock":
+        raise ValueError("input is not a supported Audient stock image (SHA-256 mismatch)")
+    v = VERSIONS[version]
+    dec, before = unpack(stock_raw, version)
+    dec = bytearray(dec)
+    start, end = v["stream"]
+    stream = bytes(dec[start:end])
     new, pos = bytearray(), 0
-    for offset, old, rep in EDITS:
+    for offset, old, rep in v["edits"]:
+        old, rep = bytes.fromhex(old), bytes.fromhex(rep)
         if stream[offset:offset + len(old)] != old:
             raise ValueError("unexpected stream content")
         new += stream[pos:offset] + rep
@@ -135,13 +166,13 @@ def make_split(stock_raw):
     new += stream[pos:]
     if len(new) != len(stream):
         raise ValueError("stream length changed")
-    before, after = decompress(stream), decompress(bytes(new))
+    after = decompress(bytes(new), v["markers"])
     changed = [i for i in range(len(before)) if before[i] != after[i]]
-    if len(before) != len(after) or changed != [0xD0E2, 0xD0F6]:
+    if len(before) != len(after) or changed != [v["sites"][2], v["sites"][3]]:
         raise ValueError("patched code differs in unexpected places")
-    dec[STREAM_START:STREAM_END] = new
+    dec[start:end] = new
     struct.pack_into("<II", dec, 4, *checksums(bytes(dec)))
     out = nibswap(bytes(dec))
-    if sha256(out) != SPLIT_V147_SHA256:
-        raise ValueError("result does not match the tested split image")
-    return out
+    if sha256(out) != v["split"]:
+        raise ValueError("result does not match the expected split image")
+    return version, out

@@ -1,6 +1,6 @@
 # How it works
 
-Notes on the EVO 8 v1.4.7 firmware image (73,472 bytes, the file Audient's update server serves for v1.4.7, and the same bytes the unit returns over DFU).
+Notes on the EVO 8 v1.4.7 firmware image (73,472 bytes, the file Audient's update server serves for v1.4.7, and the same bytes the unit returns over DFU). v1.4.10 and v1.4.12 use the same layout. The differences are listed under "Other versions" at the end.
 
 ## Storage
 
@@ -55,3 +55,15 @@ The decompressor finds the end of the stream from its own position, so the compr
 ## Flashing
 
 The Audient Windows driver exposes DFU functions (`TUSBAUDIO_StartDfuUpload`, `TUSBAUDIO_StartDfuDownload` and others) in `audientusbaudioapi_x64.dll`. The DFU calls take a device index, not a handle. `tusbaudio.py` calls them through ctypes. Reading back from a stock unit returns the same 73,472 bytes as Audient's v1.4.7 download.
+
+## Other versions
+
+Audient serves v1.4.10 and v1.4.12 as `.img` files: a 40-byte header starting with `AUDIENT_FIRMWARE`, then a 73,472-byte image in the same format. The compressor picks its three marker bytes per build, so the decompressor at the end of each image loads different values:
+
+| Version | Short, mid, long markers | Stream | Routing code (RAM) |
+|---|---|---|---|
+| v1.4.7 | 0x9E, 0xDF, 0xBB | 0x7D6 to 0x11D7C | 0x4D0E2, 0x4D0F6 |
+| v1.4.10 | 0xBB, 0x9E, 0xA9 | 0x7D6 to 0x11D96 | 0x4D0FA, 0x4D10E |
+| v1.4.12 | 0xDF, 0x9E, 0xA9 | 0x7D6 to 0x11D86 | 0x4D0F2, 0x4D106 |
+
+The start-up routing code is byte-for-byte the same in all three. Only its address moves. The same two-value change and the same equal-length re-encoding apply. v1.4.10 and v1.4.12 are untested on hardware.

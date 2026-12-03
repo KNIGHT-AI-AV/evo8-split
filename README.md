@@ -23,16 +23,26 @@ The headphone jacks follow their output pair, as before: headphone 1 follows out
 
 ## Tested
 
-On my own EVO 8, with an iPhone running Loopy Pro:
+On my own EVO 8 (firmware v1.4.7), with an iPhone running Loopy Pro:
 - metronome sent to 3-4 plays only in headphone 2, and to 1-2 only in headphone 1
 - the split holds after a full power-off and after unplugging and plugging back in
 - the firmware read back from the unit after flashing matches the patched image byte for byte
 
 One unit, one person. Treat it as a hobby project, not a product.
 
+## Supported firmware
+
+| Firmware | Status |
+|---|---|
+| v1.4.7 | Tested on hardware (my unit) |
+| v1.4.10 | Untested on hardware |
+| v1.4.12 | Untested on hardware |
+
+For v1.4.10 and v1.4.12 the patch has only been checked offline. It is the same two-value change in the same start-up code, both checksums are rebuilt, and the patched firmware unpacks to stock with exactly those two bytes different. Nobody has flashed those versions on a real EVO 8 yet. The tool labels them untested and needs an extra flag to flash them.
+
 ## Requirements
 
-- Audient EVO 8 on firmware v1.4.7 (the tool checks and refuses anything else)
+- Audient EVO 8 on firmware v1.4.7, v1.4.10 or v1.4.12 (the tool checks and refuses anything else)
 - Windows PC with the Audient EVO driver installed
 - Python 3.10 or newer, no extra packages
 
@@ -41,29 +51,31 @@ One unit, one person. Treat it as a hobby project, not a product.
 Close the EVO app, connect the EVO 8 to the PC by USB, then:
 
 ```
-python evo8split.py read stock.bin
-python evo8split.py patch stock.bin split.bin
-python evo8split.py flash split.bin --yes
+python evo8split.py read backup.bin
+python evo8split.py patch backup.bin split.bin
+python evo8split.py flash split.bin --backup backup.bin --yes
 ```
 
-1. `read` saves the firmware that is on your unit. Keep `stock.bin`, it is your way back.
-2. `patch` only accepts Audient's exact v1.4.7 image and only writes the exact image I tested.
-3. `flash` writes it, then reads it back to confirm.
+1. `read` saves the firmware that is on your unit and prints its SHA-256. Keep `backup.bin`, it is your way back. If it says the image is not supported, stop there.
+2. `patch` only accepts an exact Audient stock image of a supported version and only writes the exact expected result.
+3. `flash` needs the backup you saved with `read`, and it must be the stock image for the same version. Before writing, it reads the unit again and refuses unless the unit still holds that stock image or the split image. It then writes and reads the result back to confirm.
 4. Unplug the EVO 8 and plug it into your phone.
+
+On v1.4.10 or v1.4.12, `flash` also needs `--untested-ok`.
 
 To go back to stock:
 
 ```
-python evo8split.py flash stock.bin --yes
+python evo8split.py flash backup.bin --backup backup.bin --yes
 ```
 
-`python evo8split.py show FILE` prints the power-up routing inside any v1.4.7 image.
+`python evo8split.py show FILE` prints the power-up routing inside any supported image. `patch` and `show` also accept the `.img` file from Audient's update site.
 
-Audient firmware updates replace this patch. If you install one and still want the split, flash `split.bin` again.
+Audient firmware updates replace this patch. If you install one and still want the split, run `read` and `patch` again for the new version, if it is supported.
 
 ## Risk
 
-Writing firmware can brick a device. The tool checks every hash before it writes and reads the result back, and the change is two values in a start-up table. I flashed my own unit with it and it works. Use it at your own risk.
+Writing firmware can brick a device. The tool checks every hash before it writes and reads the result back, and the change is two values in a start-up table. I flashed my own unit on v1.4.7 and it works. The other versions are untested on hardware. Use it at your own risk.
 
 ## How it works
 
@@ -71,7 +83,7 @@ The firmware is stored nibble-swapped and compressed with a small LZ scheme. A r
 
 ## Not included
 
-This repository contains no Audient firmware or software. The tool reads the firmware from your own unit, or you can use the v1.4.7 file from Audient's update site.
+This repository contains no Audient firmware or software. The tool reads the firmware from your own unit, or you can use the file for your version from Audient's update site.
 
 Not affiliated with or endorsed by Audient. "Audient" and "EVO" are their trademarks. Loopy Pro is made by A Tasty Pixel.
 
