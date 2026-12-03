@@ -132,6 +132,35 @@ class GuidedTest(unittest.TestCase):
             evo8split.save_backup(b"second", path)
         self.assertEqual(evo8split.read_bytes(path), b"first")
 
+    def test_restore_without_backup_downloads_from_audient(self):
+        stock = fw("evo8-firmware-v1_4_7.bin")
+        split = evo8fw.make_split(stock)[1]
+        catalog = ('{"products":[{"slug":"evo8","components":[{"releases":'
+                   '[{"version":"v1.4.7","binary":{"url":"https://example.invalid/fw.bin"}}]}]}]}').encode()
+        old = evo8split._get
+        evo8split._get = lambda url: catalog if url == evo8split.CATALOG else stock
+        try:
+            evo = FakeEvo(split)
+            text = self.run_guided(evo, ["RESTORE"])
+        finally:
+            evo8split._get = old
+        self.assertEqual(evo.image, stock)
+        self.assertIn("Downloading and checking Audient's stock firmware", text)
+
+    def test_download_rejects_wrong_file(self):
+        catalog = ('{"products":[{"slug":"evo8","components":[{"releases":'
+                   '[{"version":"v1.4.7","binary":{"url":"x"}}]}]}]}').encode()
+        with self.assertRaises(evo8split.Stop):
+            evo8split.download_stock("1.4.7", fetch=lambda url: catalog if url == evo8split.CATALOG else b"junk")
+        self.assertEqual(os.listdir(self.tmp.name), [])
+
+    def test_unsupported_version_gives_next_step(self):
+        old = fw("evo8-firmware-v1_4_6.bin")
+        evo = FakeEvo(old)
+        text = self.run_guided(evo, ["YES"])
+        self.assertEqual(evo.writes, [])
+        self.assertIn("update the EVO 8 to 1.4.7 or 1.4.12", text)
+
     def test_errors_are_plain(self):
         evo = FakeEvo(b"", fail_read=True)
         text = self.run_guided(evo, [])

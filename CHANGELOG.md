@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- RESTORE works without a backup: it downloads Audient's stock firmware for your version from Audient's update site and checks it against the known fingerprint first. New `download` command does the same.
+- Unsupported firmware now gets a next step: update to 1.4.7 or 1.4.12 with Audient's own tools, then run EVO 8 Split again.
+- New guide: using the split EVO 8 with an iPhone or iPad, including Loopy Pro.
+- README: Uninstall and Questions sections, including what to do on a Mac.
+
 ## 0.3.0
 
 - Guided mode: run `EVO8Split.exe` (or the script with no arguments) and follow the steps. It finds the EVO 8, offers to close the EVO app, saves a backup, says what will change, writes only after you type YES (UNTESTED for versions not tested on hardware), checks the result, and tells you what to do next. Run it again and type RESTORE to put stock firmware back.

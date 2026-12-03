@@ -6,6 +6,7 @@ Commands for scripting:
   evo8split read [FILE]                          save the firmware that is on your EVO 8 (never overwrites)
   evo8split patch BACKUP OUT                     build the split image from your stock backup
   evo8split show FILE                            say what an image does at power-up
+  evo8split download VERSION                     get Audient's stock firmware (1.4.7, 1.4.10 or 1.4.12), checked
   evo8split flash FILE --backup BACKUP --yes     write an image (split or stock) to the EVO 8
 """
 import argparse
@@ -33,6 +34,10 @@ class Stop(Exception):
 def say(*lines):
     for line in lines:
         print(line, flush=True)
+
+
+def rev_text(rev):
+    return f"{rev >> 8}.{(rev >> 4) & 15}.{rev & 15}"
 
 
 def describe(raw, label=None):
@@ -95,6 +100,38 @@ def find_stock_backup(version):
     return None
 
 
+CATALOG = "https://update.audient.com/products.json"
+
+
+def _get(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "evo8-split"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def download_stock(version, fetch=None):
+    """Download Audient's own stock firmware for `version` from Audient's update site, check it against the
+    known SHA-256, and save it in the backup folder. Returns the path."""
+    import json
+    if version not in evo8fw.VERSIONS:
+        raise Stop(f"Version {version} is not supported. Supported: {', '.join(evo8fw.VERSIONS)}.")
+    fetch = fetch or _get
+    try:
+        catalog = json.loads(fetch(CATALOG))
+        product = next(p for p in catalog["products"] if p.get("slug") == "evo8")
+        url = next(r["binary"]["url"] for c in product["components"] for r in c["releases"]
+                   if r.get("version") == f"v{version}")
+        data = evo8fw.unwrap(fetch(url))
+    except StopIteration:
+        raise Stop(f"Audient's update site does not list version {version} for the EVO 8 any more.")
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Stop("Could not download from Audient's update site. Check the internet connection and try again.")
+    if evo8fw.identify(data) != (version, "stock"):
+        raise Stop("The file from Audient's update site is not the expected stock firmware, so it was not used.")
+    return save_backup(data)
+
+
 def check_evo_app(tusbaudio, interactive):
     if not tusbaudio.evo_app_running():
         return
@@ -109,7 +146,7 @@ def check_evo_app(tusbaudio, interactive):
 
 
 def write_and_verify(tusbaudio, api, image):
-    say("Writing the new firmware. This takes about 20 seconds. Keep the USB cable in.")
+    say("Writing the firmware. This takes about 20 seconds. Keep the USB cable in.")
     tusbaudio.write_firmware(api, image)
     say("Checking what the EVO 8 now holds.")
     if tusbaudio.read_firmware(api) != image:
@@ -126,28 +163,32 @@ def guided():
     say("Step 1 of 4: finding your EVO 8.")
     api = tusbaudio.Api()
     check_evo_app(tusbaudio, interactive=True)
-    tusbaudio.find_evo8(api)
-    say("EVO 8 found.", "", "Step 2 of 4: reading its firmware. This takes about 15 seconds.")
+    rev = tusbaudio.find_evo8(api)
+    say(f"EVO 8 found, firmware {rev_text(rev)}.", "", "Step 2 of 4: reading its firmware. This takes about 15 seconds.")
     current = tusbaudio.read_firmware(api)
     version, kind = evo8fw.identify(current)
     if version is None:
         path = save_backup(current)
-        raise Stop(f"Your EVO 8 runs a firmware version this tool does not support. A copy is saved at {path}. "
-                   "Supported versions are 1.4.7, 1.4.10 and 1.4.12. You can update your EVO 8 with Audient's "
-                   "own updater, then run EVO 8 Split again. Nothing was changed.")
+        raise Stop(f"Your EVO 8 runs firmware {rev_text(rev)}, which this tool does not support. Nothing was changed, "
+                   f"and a copy is saved at {path}. Next step: update the EVO 8 to 1.4.7 or 1.4.12 with Audient's "
+                   "own tools (the EVO app, or Audient's firmware updater), close them, then run EVO 8 Split again. "
+                   "1.4.7 is tested on hardware, and one user reports 1.4.12 working.")
     say("")
     describe(current, "Your EVO 8 has")
     if kind == "split":
         backup = find_stock_backup(version)
         say("", "Your EVO 8 already has the split. Nothing needs to change.")
-        if not backup:
-            say("No stock backup was found in Documents\\EVO8 Split, so there is nothing to restore from here.")
-            return
-        answer = input(f"To put Audient's stock firmware back from {backup}, type RESTORE and press Enter. "
+        where = (f"from your backup at {backup}" if backup else
+                 f"by downloading Audient's stock version {version} from Audient's update site")
+        answer = input(f"To put Audient's stock firmware back {where}, type RESTORE and press Enter. "
                        "To leave it as it is, just press Enter: ")
         if answer.strip().upper() != "RESTORE":
             say("Left as it is.")
             return
+        if not backup:
+            say("Downloading and checking Audient's stock firmware.")
+            backup = download_stock(version)
+            say(f"Saved at {backup}.")
         write_and_verify(tusbaudio, api, read_bytes(backup))
         say("Done. Your EVO 8 has Audient's stock firmware again. Unplug it and plug it back in.")
         return
@@ -195,6 +236,7 @@ def main():
     pa.add_argument("stock")
     pa.add_argument("out")
     sub.add_parser("show").add_argument("file")
+    sub.add_parser("download").add_argument("version", help="1.4.7, 1.4.10 or 1.4.12")
     fl = sub.add_parser("flash")
     fl.add_argument("file")
     fl.add_argument("--backup", required=True, help="the stock image you saved with `read`")
@@ -212,6 +254,12 @@ def main():
 def run(a):
     if a.cmd == "show":
         describe(load(a.file), a.file)
+
+    elif a.cmd == "download":
+        version = a.version.lstrip("v")
+        path = download_stock(version)
+        say(f"Saved Audient's stock firmware {version} at {path}.")
+        describe(read_bytes(path))
 
     elif a.cmd == "patch":
         version, out = evo8fw.make_split(load(a.stock))

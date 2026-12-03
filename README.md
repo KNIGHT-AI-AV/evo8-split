@@ -16,6 +16,30 @@ Windows may say the app is from an unknown publisher, because it is not code-sig
 
 The steps are plain text, so they work with a screen reader such as NVDA or Narrator.
 
+Then set up your app: [using the split EVO 8 with an iPhone or iPad](docs/phone-setup.md).
+
+## Uninstall
+
+EVO 8 Split installs nothing. To remove it:
+
+1. If you want Audient's stock firmware back, run `EVO8Split.exe` with the EVO 8 plugged into the PC and type RESTORE. It uses your backup, or downloads Audient's stock file from Audient's update site and checks it.
+2. Delete `EVO8Split.exe`.
+3. Keep the `Documents\EVO8 Split` folder if you might want to restore later; otherwise delete it too.
+
+## Questions
+
+**Do I need a computer at the gig?** No. Once updated, the EVO 8 starts split every time, with any phone, tablet or computer.
+
+**Can I do the update from a Mac?** Not yet. The update needs a Windows 10 or 11 PC with the Audient driver, for a few minutes. Any Windows PC works, such as a friend's. After that the EVO 8 works with your Mac as before.
+
+**My EVO 8 has a different firmware version.** The tool says so and changes nothing. Update the EVO 8 to 1.4.7 or 1.4.12 with Audient's own tools (the EVO app, or Audient's firmware updater), then run EVO 8 Split again.
+
+**What are outputs 5 and 6 in my app?** Loopback. They go back into the EVO 8's inputs for recording, not to a jack.
+
+**Does it work with the EVO 4 or EVO 16?** No, only the EVO 8.
+
+**I lost my backup.** Run `EVO8Split.exe` and type RESTORE. It downloads Audient's stock file for your version from Audient's update site and checks it against the known fingerprint before using it.
+
 ## Why I made this
 
 I play live with Loopy Pro on an iPhone through an EVO 8. I need music and the click on outputs 1-2 and headphone 1, and music only on outputs 3-4 for the front of house.
@@ -83,7 +107,7 @@ To go back to stock:
 python evo8split.py flash backup.bin --backup backup.bin --yes
 ```
 
-`python evo8split.py show FILE` says what any supported image does at power-up. `patch` and `show` also accept the `.img` file from Audient's update site.
+`python evo8split.py show FILE` says what any supported image does at power-up. `python evo8split.py download 1.4.7` gets Audient's stock file for a version from Audient's update site, checked. `patch` and `show` also accept the `.img` file from Audient's update site.
 
 Audient firmware updates replace this patch. If you install one and still want the split, run `read` and `patch` again for the new version, if it is supported.
 
@@ -97,7 +121,7 @@ The firmware is stored nibble-swapped and compressed with a small LZ scheme. A r
 
 ## Not included
 
-This repository contains no Audient firmware or software. The tool reads the firmware from your own unit, or you can use the file for your version from Audient's update site.
+This repository contains no Audient firmware or software. The tool reads the firmware from your own unit, or downloads Audient's own file from Audient's update site when you ask it to.
 
 Not affiliated with or endorsed by Audient. "Audient" and "EVO" are their trademarks. Loopy Pro is made by A Tasty Pixel.
 
