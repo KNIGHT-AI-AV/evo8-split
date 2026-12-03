@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- v1.4.12: one user reports the patch working on a real EVO 8. The README and the tool now say so. It is still not tested by me, and flashing it still needs `--untested-ok`.
+- v1.4.10 is still untested on hardware.
+
 ## 0.2.0
 
 - Added firmware v1.4.10 and v1.4.12. Both are untested on hardware, and the tool says so and needs `--untested-ok` to flash them.

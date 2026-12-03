@@ -36,9 +36,9 @@ One unit, one person. Treat it as a hobby project, not a product.
 |---|---|
 | v1.4.7 | Tested on hardware (my unit) |
 | v1.4.10 | Untested on hardware |
-| v1.4.12 | Untested on hardware |
+| v1.4.12 | Not tested by me; one user reports it working |
 
-For v1.4.10 and v1.4.12 the patch has only been checked offline. It is the same two-value change in the same start-up code, both checksums are rebuilt, and the patched firmware unpacks to stock with exactly those two bytes different. Nobody has flashed those versions on a real EVO 8 yet. The tool labels them untested and needs an extra flag to flash them.
+For v1.4.10 and v1.4.12 I have only checked the patch offline. It is the same two-value change in the same start-up code, both checksums are rebuilt, and the patched firmware unpacks to stock with exactly those two bytes different. One user has reported that the v1.4.12 patch works on their EVO 8. Nobody has reported flashing v1.4.10 yet. The tool labels both versions and needs an extra flag to flash them.
 
 ## Requirements
 
@@ -75,7 +75,7 @@ Audient firmware updates replace this patch. If you install one and still want t
 
 ## Risk
 
-Writing firmware can brick a device. The tool checks every hash before it writes and reads the result back, and the change is two values in a start-up table. I flashed my own unit on v1.4.7 and it works. The other versions are untested on hardware. Use it at your own risk.
+Writing firmware can brick a device. The tool checks every hash before it writes and reads the result back, and the change is two values in a start-up table. I flashed my own unit on v1.4.7 and it works. One user reports v1.4.12 working, and v1.4.10 is untested on hardware. Use it at your own risk.
 
 ## How it works
 

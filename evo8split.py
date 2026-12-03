@@ -10,8 +10,12 @@ import sys
 
 import evo8fw
 
-UNTESTED = ("UNTESTED ON HARDWARE: the patch for this version has only been checked offline "
-            "(2-byte change, checksums). Nobody has flashed it on a real EVO 8 yet.")
+NOTES = {
+    "untested": "UNTESTED ON HARDWARE: the patch for this version has only been checked offline "
+                "(2-byte change, checksums). Nobody has reported flashing it on a real EVO 8 yet.",
+    "user-reported": "NOT TESTED BY THE AUTHOR: one user reports this version working on a real EVO 8. "
+                     "It has been checked offline (2-byte change, checksums).",
+}
 
 
 def describe(raw, label):
@@ -20,8 +24,9 @@ def describe(raw, label):
     print(f"{label}: {name} v{version}  (SHA-256 {evo8fw.sha256(raw)})")
     for line in lines:
         print("   ", line)
-    if not evo8fw.VERSIONS[version]["tested"]:
-        print("   ", UNTESTED)
+    note = NOTES.get(evo8fw.VERSIONS[version]["status"])
+    if note:
+        print("   ", note)
     return version, kind
 
 
@@ -36,7 +41,7 @@ def main():
     fl = sub.add_parser("flash")
     fl.add_argument("file")
     fl.add_argument("--backup", required=True, help="the stock image you saved with `read`")
-    fl.add_argument("--untested-ok", action="store_true", help="allow a version not yet tested on hardware")
+    fl.add_argument("--untested-ok", action="store_true", help="allow a version the author has not tested on hardware")
     fl.add_argument("--yes", action="store_true", help="really write the image")
     a = p.parse_args()
 
@@ -72,7 +77,7 @@ def main():
             sys.exit(f"Refusing: --backup must be the stock v{version} image you saved with `read`.")
         describe(data, a.file)
         if not evo8fw.VERSIONS[version]["tested"] and not a.untested_ok:
-            sys.exit("Refusing: add --untested-ok to flash a version that has not been tested on hardware.")
+            sys.exit("Refusing: add --untested-ok to flash a version the author has not tested on hardware.")
         if not a.yes:
             sys.exit("Add --yes to write this image. Close the EVO app first and keep the USB cable in.")
         import tusbaudio

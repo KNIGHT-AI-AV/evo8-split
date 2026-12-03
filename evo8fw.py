@@ -19,21 +19,21 @@ IMG_MAGIC = b"AUDIENT_FIRMWARE"   # 40-byte wrapper on Audient's .img downloads
 #   edits:   (stream offset, old bytes, new bytes); the stream keeps its exact length
 VERSIONS = {
     "1.4.7": dict(
-        tested=True,
+        tested=True, status="tested",
         stock="7c0e5ceca86dfa6bb279918a61ad04f66b77ca9dbcf95fe8725af2e059acdd3f",
         split="8f517741c549d21caa3cc057d7ec93915b183ffdb0d5ac08b3d75a5cda432e02",
         markers=(0x9E, 0xDF, 0xBB), stream=(0x7D6, 0x11D7C), sites=(0xD0BA, 0xD0CE, 0xD0E2, 0xD0F6),
         edits=((38403, "9e3a", "9e2a9a"), (38411, "a3", "a5"), (69216, "9ef19ea1", "bbe000")),
     ),
     "1.4.10": dict(
-        tested=False,
+        tested=False, status="untested",
         stock="7194be9a5ebb626a8eab7ae53e13c3d7a929b35247ff9ec64c37a9920c14498f",
         split="b91ea4e543a60ce0c2f75686b68f780c22cf02e90f7bef0276ebc526020e3857",
         markers=(0xBB, 0x9E, 0xA9), stream=(0x7D6, 0x11D96), sites=(0xD0D2, 0xD0E6, 0xD0FA, 0xD10E),
         edits=((38436, "bb3a", "bb2a9a"), (38444, "a3", "a5"), (43345, "bbf1bb91", "a9d800")),
     ),
     "1.4.12": dict(
-        tested=False,
+        tested=False, status="user-reported",
         stock="53f4765e96746560f7c0ee7fa0fc417bd80e4fa1f4110aa52481139c702dbcbe",
         split="1e2660d9f68dd38c441f765bdae1e214c7d69607a1a51d8bc5f89e997e93bcfe",
         markers=(0xDF, 0x9E, 0xA9), stream=(0x7D6, 0x11D86), sites=(0xD0CA, 0xD0DE, 0xD0F2, 0xD106),

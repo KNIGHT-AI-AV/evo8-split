@@ -66,4 +66,4 @@ Audient serves v1.4.10 and v1.4.12 as `.img` files: a 40-byte header starting wi
 | v1.4.10 | 0xBB, 0x9E, 0xA9 | 0x7D6 to 0x11D96 | 0x4D0FA, 0x4D10E |
 | v1.4.12 | 0xDF, 0x9E, 0xA9 | 0x7D6 to 0x11D86 | 0x4D0F2, 0x4D106 |
 
-The start-up routing code is byte-for-byte the same in all three. Only its address moves. The same two-value change and the same equal-length re-encoding apply. v1.4.10 and v1.4.12 are untested on hardware.
+The start-up routing code is byte-for-byte the same in all three. Only its address moves. The same two-value change and the same equal-length re-encoding apply. I have not tested v1.4.10 or v1.4.12 on hardware. One user reports v1.4.12 working.
