@@ -2,6 +2,20 @@
 
 Make an Audient EVO 8 start up with two separate stereo outputs: USB 1-2 on outputs 1-2 and headphone 1, USB 3-4 on outputs 3-4 and headphone 2. It works with an iPhone or iPad and no computer, so apps like Loopy Pro can send different mixes to each pair.
 
+## Quick start (Windows)
+
+1. Download `EVO8Split.exe` from the [latest release](https://github.com/KNIGHT-AI-AV/evo8-split/releases/latest).
+2. Close the EVO app and plug the EVO 8 into the PC with its USB cable.
+3. Double-click `EVO8Split.exe` and follow the steps.
+
+It finds your EVO 8, saves a backup of its current firmware in `Documents\EVO8 Split`, and says what will change. Nothing is written until you type YES. When it's done, unplug the EVO 8 and plug it into your iPhone or iPad.
+
+To undo it, run `EVO8Split.exe` again with the EVO 8 plugged into the PC and type RESTORE.
+
+Windows may say the app is from an unknown publisher, because it is not code-signed. Choose More info, then Run anyway. You also need the Audient EVO driver on the PC, the same one the EVO app uses.
+
+The steps are plain text, so they work with a screen reader such as NVDA or Narrator.
+
 ## Why I made this
 
 I play live with Loopy Pro on an iPhone through an EVO 8. I need music and the click on outputs 1-2 and headphone 1, and music only on outputs 3-4 for the front of house.
@@ -44,11 +58,11 @@ For v1.4.10 and v1.4.12 I have only checked the patch offline. It is the same tw
 
 - Audient EVO 8 on firmware v1.4.7, v1.4.10 or v1.4.12 (the tool checks and refuses anything else)
 - Windows PC with the Audient EVO driver installed
-- Python 3.10 or newer, no extra packages
+- Nothing else for `EVO8Split.exe`. To run the source instead, Python 3.10 or newer, no extra packages.
 
-## Use
+## Commands for scripting
 
-Close the EVO app, connect the EVO 8 to the PC by USB, then:
+The guided mode above is the easy way. The same tool also takes commands (`EVO8Split.exe` or `python evo8split.py`). Close the EVO app, connect the EVO 8 to the PC by USB, then:
 
 ```
 python evo8split.py read backup.bin
@@ -56,7 +70,7 @@ python evo8split.py patch backup.bin split.bin
 python evo8split.py flash split.bin --backup backup.bin --yes
 ```
 
-1. `read` saves the firmware that is on your unit and prints its SHA-256. Keep `backup.bin`, it is your way back. If it says the image is not supported, stop there.
+1. `read` saves the firmware that is on your unit. Without a file name it saves to `Documents\EVO8 Split`. It never overwrites an existing file. Keep the backup, it is your way back. If it says the version is not supported, stop there.
 2. `patch` only accepts an exact Audient stock image of a supported version and only writes the exact expected result.
 3. `flash` needs the backup you saved with `read`, and it must be the stock image for the same version. Before writing, it reads the unit again and refuses unless the unit still holds that stock image or the split image. It then writes and reads the result back to confirm.
 4. Unplug the EVO 8 and plug it into your phone.
@@ -69,7 +83,7 @@ To go back to stock:
 python evo8split.py flash backup.bin --backup backup.bin --yes
 ```
 
-`python evo8split.py show FILE` prints the power-up routing inside any supported image. `patch` and `show` also accept the `.img` file from Audient's update site.
+`python evo8split.py show FILE` says what any supported image does at power-up. `patch` and `show` also accept the `.img` file from Audient's update site.
 
 Audient firmware updates replace this patch. If you install one and still want the split, run `read` and `patch` again for the new version, if it is supported.
 

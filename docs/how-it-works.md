@@ -41,10 +41,10 @@ The mixer has 4 mixes (one per output) and 10 inputs: analog inputs 1-4, then US
 
 | Stock index | Meaning | Split index | Meaning |
 |---|---|---|---|
-| 4 | Out1 <- USB 1 | 4 | Out1 <- USB 1 |
-| 15 | Out2 <- USB 2 | 15 | Out2 <- USB 2 |
-| 24 | Out3 <- USB 1 | 26 | Out3 <- USB 3 |
-| 35 | Out4 <- USB 2 | 37 | Out4 <- USB 4 |
+| 4 | Output 1 plays USB 1 | 4 | Output 1 plays USB 1 |
+| 15 | Output 2 plays USB 2 | 15 | Output 2 plays USB 2 |
+| 24 | Output 3 plays USB 1 | 26 | Output 3 plays USB 3 |
+| 35 | Output 4 plays USB 2 | 37 | Output 4 plays USB 4 |
 
 In the unpacked code these are `ldc r2, N` instructions at RAM 0x4D0E2 and 0x4D0F6. The patch changes 0x18 to 0x1A and 0x23 to 0x25.
 

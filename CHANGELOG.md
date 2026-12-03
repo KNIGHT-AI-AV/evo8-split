@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Guided mode: run `EVO8Split.exe` (or the script with no arguments) and follow the steps. It finds the EVO 8, offers to close the EVO app, saves a backup, says what will change, writes only after you type YES (UNTESTED for versions not tested on hardware), checks the result, and tells you what to do next. Run it again and type RESTORE to put stock firmware back.
+- `EVO8Split.exe` on the release: no Python needed.
+- Errors now say what happened and what to do, in plain words.
+- Output reads well with a screen reader: "Output 3 plays USB 3".
+- Backups are never overwritten. Without a file name they go to `Documents\EVO8 Split`, named by version and kind, and an identical backup is reused.
+
 ## 0.2.1
 
 - v1.4.12: one user reports the patch working on a real EVO 8. The README and the tool now say so. It is still not tested by me, and flashing it still needs `--untested-ok`.

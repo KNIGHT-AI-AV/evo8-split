@@ -126,7 +126,8 @@ def unpack(raw, version):
 
 
 def routing(raw):
-    """Return (version, kind, lines) where lines are the four power-up crosspoints, e.g. 'Out3 <- USB 3'."""
+    """Return (version, kind, lines) where lines are the four power-up crosspoints in plain words,
+    e.g. 'Output 3 plays USB 3'. Plain words so screen readers read them cleanly."""
     version, kind = identify(raw)
     if version is None:
         raise ValueError("unknown image: not a supported stock or split build")
@@ -141,8 +142,8 @@ def routing(raw):
         else:
             raise ValueError("unexpected code at a routing site")
         mix, inp = divmod(index, 10)
-        source = f"USB {inp - 3}" if inp >= 4 else f"Input {inp + 1}"
-        lines.append(f"Out{mix + 1} <- {source}")
+        source = f"USB {inp - 3}" if inp >= 4 else f"input {inp + 1}"
+        lines.append(f"Output {mix + 1} plays {source}")
     return version, kind, lines
 
 
